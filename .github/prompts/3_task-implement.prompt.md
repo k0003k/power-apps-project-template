@@ -1,49 +1,118 @@
-# Implement Task
+# 実装タスク
 
-Implement the approved plan.
+> 対象がテスト(テスト計画・テストデータ・テスト実施)の場合は、以下に加えて末尾の「テスト工程の場合(追加)」を適用する。ただし、キャンバスアプリの変更に関する手順(上の 3 と、ステージ適用)は、アプリを変更する場合だけ適用する。
 
-Before implementation:
+承認された計画を実装してください。
 
-1. Reconfirm the relevant development standards.
-2. Follow the approved implementation plan.
-3. For Power Apps Canvas App changes:
+実装の前に:
 
-   * Use the available `canvas-app` authoring skill and Canvas Authoring MCP tools.
-   * Use `src/` as the project-standard Canvas App working directory.
-   * Ensure the current Power Apps Studio coauthoring session is successfully synchronized before making implementation changes.
-   * Do not treat `.pa.yaml` files as ordinary text source files outside the Canvas App authoring workflow.
-   * If the required Canvas authoring tools or synchronization are unavailable, report the limitation and do not make Canvas App implementation changes.
-4. Make the smallest necessary change required by the approved plan.
+1. 関連する開発標準を再確認する。
+2. 承認された実装計画に従う。
+3. Power Apps キャンバスアプリの変更の場合:
 
-Applying Canvas App changes:
+   * 利用可能な `canvas-app` オーサリングスキルと Canvas Authoring MCP ツールを使用する。
+   * `src\app` をプロジェクト標準のキャンバスアプリ作業ディレクトリとして使用する(`src/` ではない。`sync_canvas` と `compile_canvas` には、`src\app` の絶対パスを指定する)。
+   * `sync_canvas` が「No files returned」を返す、または HTTP 401 になった場合は、`connect` を `app_id` と `environment_id` を指定して呼び直してから同期する(詳細は `.github/copilot-instructions.md` の「接続エラーの回避」)。
+   * 実装変更を行う前に、現在の Power Apps Studio の共同編集セッションが正常に同期されていることを確認する。
+   * キャンバスアプリのオーサリングワークフロー外で、`.pa.yaml` ファイルを通常のテキストソースファイルとして扱わない。
+   * 必要な Canvas オーサリングツールまたは同期が利用できない場合は、その制限を報告し、キャンバスアプリの実装変更を行わない。
+4. 承認された計画で必要とされる最小限の変更のみを行う。
+5. 実装ナレッジ(`docs/knowledge/knowledge.md`)のうち、関係する分類だけを読む。作業中に新しく分かったことは、利用者に報告し、了承を得てから追記する。
 
-1. Split the changes into stages.
-   * Use about 10 property changes per stage (typically 3–4 stages per implementation step).
-   * Order stages by dependency: App formulas and UDFs, screen-level properties, input controls, then data-bound galleries.
-   * A change of only one or two properties may be applied as a single stage.
-   * Before applying each stage, define verification strings: formula fragments that must exist in `src/` after the stage is applied.
-2. Apply each stage in this order:
-   1. Edit only the properties that belong to the stage.
-   2. Run `compile_canvas` on `src/`.
-   3. Wait about 30 seconds so that Power Apps Studio finishes applying the change.
-   4. Run `sync_canvas` on `src/`.
-   5. Search the synchronized files for the verification strings. Do not reread whole files.
-   6. Proceed to the next stage only when all verification strings are present. The synchronized files are the base for the next stage.
-3. If verification fails:
-   * Do not resend the same batch of changes.
-   * Split the stage further to isolate the failing part.
-   * If it still fails, stop and report the stage, the missing strings and what was tried.
-4. Never compile local files that may be older than the current Studio state. Synchronize first.
-5. If the session expires or returns HTTP 401, reconnect and synchronize. Treat all unverified changes as lost and re-apply them from the first unverified stage.
-6. Restore from a backup only per screen file. Never overwrite the whole `src/` directory with a backup.
-7. After each verified stage, ask the user to save the app in Power Apps Studio (Ctrl+S). Never instruct the user to close or reload Studio without saving.
+キャンバスアプリの変更の適用:
 
-After implementation:
+1. 変更をステージに分割する。
+   * ステージの分け方と検証文字列は、承認された step の「反映の段取り」(段階表)を使う。段階表がない、または足りない場合は、下の基準で補い、補った内容を step の「実装結果と変更履歴」に書く。
+   * 1 ステージあたり約 10 個のプロパティ変更とする(通常、1 つの実装ステップにつき 3~4 ステージ)。
+   * ステージは依存関係順に並べる: App の数式と UDF、画面レベルのプロパティ、入力コントロール、データバインドされたギャラリーの順。
+   * 1~2 個のプロパティのみの変更は、単一のステージとして適用してよい。
+   * 各ステージを適用する前に、検証文字列(ステージ適用後に `src/app/` に存在しなければならない数式の断片)を定義する。
+2. 各ステージを以下の順序で適用する:
+   1. そのステージに属するプロパティのみを編集する。
+   2. `src\app` に対して `compile_canvas` を実行する。
+   3. Power Apps Studio が変更の適用を完了するまで、約 30 秒待つ。
+   4. `src\app` に対して `sync_canvas` を実行する。
+   5. 同期されたファイル内で検証文字列を検索する。ファイル全体を再読み込みしないこと。
+   6. すべての検証文字列が存在する場合にのみ、次のステージに進む。同期されたファイルが次のステージのベースとなる。
+3. 検証に失敗した場合:
+   * 同じ変更のバッチを再送しない。
+   * ステージをさらに分割し、失敗箇所を特定する。
+   * それでも失敗する場合は、停止して、ステージ、不足している文字列、試した内容を報告する。
+4. Studio の現在の状態より古い可能性のあるローカルファイルを、決してコンパイルしないこと。先に同期する。
+5. セッションの有効期限が切れた場合、または HTTP 401 が返された場合は、再接続して同期する。未検証の変更はすべて失われたものとして扱い、最初の未検証ステージから再適用する。
+6. バックアップからの復元は画面ファイル単位でのみ行う。`src/app/` ディレクトリ全体をバックアップで上書きしないこと。
+7. 検証済みの各ステージの後、ユーザーに Power Apps Studio でアプリを保存(Ctrl+S)するよう依頼する。保存せずに Studio を閉じる、または再読み込みするよう指示しないこと。
 
-1. Validate the implementation against the relevant requirements and development standards.
-2. Use the validation capabilities provided by the Canvas App authoring workflow, including compilation checks when available.
-   * Run the app checker and accessibility checks once, after all stages are verified, and review only the results for the changed screens and formulas.
-3. Run any other available checks or tests relevant to the change.
-4. Confirm that the local source under `src/` represents the resulting Power Platform state.
-   * The implementation is complete only when post-synchronization verification has passed for every stage. A successful compilation alone does not mean that the change has been applied.
-5. Report any deviation from the approved plan or development standards.
+実装後:
+
+1. 関連する要件と開発標準に照らして実装を検証する。
+2. キャンバスアプリのオーサリングワークフローが提供する検証機能(利用可能な場合はコンパイルチェックを含む)を使用する。
+   * アプリチェッカーとアクセシビリティチェックは、すべてのステージの検証後に 1 回だけ実行し、変更した画面と数式に関する結果のみを確認する。
+3. 変更に関連するその他の利用可能なチェックやテストを実行する。
+   * step に「Studio での確認」の章がある場合は、利用者に Studio(プレビュー)での確認を依頼する。確認用データ(CDnn)があれば、開発環境に追加してから依頼し、確認が終わったら削除する。結果(期待どおりか)を利用者から受け取り、step の最後の章に書く。
+4. `src/app/` 配下のローカルソースが、結果として得られた Power Platform の状態を表していることを確認する。
+   * すべてのステージで同期後の検証に合格した場合にのみ、実装は完了とする。コンパイルの成功だけでは、変更が適用されたことを意味しない。
+5. 承認された計画や開発標準からの逸脱があれば報告する。
+6. 設計文書を更新する。
+   * 計画と実装の違いは、各文書の最後の章(実装結果と変更履歴)に、差分と理由だけを書く。前の章の式や記述は書き換えない(実装後は `src\app` を正とする)。
+   * step の完了条件(ひな形 `design-step.template.md` の「共通の完了条件」と、その step に固有の条件)をすべて満たしたら、その step の状態を `active` にする。満たさない条件がある場合は `approved` のままにし、理由を報告する。
+
+キャンバスアプリの変更の完了条件(各 step に共通):
+
+- `compile_canvas` のエラーが 0 件
+- アプリチェッカーとアクセシビリティチェックで、変更した画面に新しい指摘がない
+- 同期した後、step の「反映の段取り」の検証文字列がすべて `src\app` にある
+- 他の画面が変わっていない(`git diff --ignore-cr-at-eol` で確認)
+- 冒頭の状態と、最後の章(実装結果と変更履歴)を更新した
+- スキル `doc-consistency`(`node tools/check-consistency.mjs --screen <画面ID>`)で、更新した文書のエラーが 0 件(過去の記録として残すと利用者が決めたものを除く)
+
+---
+
+## テスト工程の場合(追加)
+
+承認された単体テスト計画書に基づいて、テストを作成・実施する。次の 3 段階を順に進め、各段階の終わりに利用者へ報告して確認を得る。
+
+### 守ること
+
+- アプリ(`src/app/`)を変更しない。テストを通すために、仕様・実装・エラー処理を変えない。
+- 期待結果は計画書のとおりにする。変更する場合は、根拠(要件・仕様)と理由を記録し、利用者の承認を得る。
+- AI が作成したテストを、AI の判定だけで承認済みとして扱わない。
+- 本番環境でテストデータを作成・更新・削除しない。開発環境で実施する。
+- 失敗したテストを、理由なく無効化しない。固定待機を増やすだけで不安定さを隠さない。
+
+### 段階 1: テスト仕様
+
+YAML には、計画書から ID、技法、データ、操作、期待結果を写す。
+
+1. `docs/specs/tests/<画面ID>/FUT-<画面ID>-00n.yaml` を、`standards/docs/test-case-schema.md` に従って作る。`status` は計画書の状態にそろえる(計画書が `approved` なら `approved`)。
+2. 単体テスト仕様書(Excel)の扱いは、別途決める(現時点では作成しない)。
+3. 計画書との対応(ケース ID、技法、判定式)が一致していることを確認する。ケース ID と件数の対応は、スキル `doc-consistency`(`node tools/check-consistency.mjs --screen <画面ID>`)の C1・C2・S2 で確かめる(spec を作った後の段階 2 の終わりにも実行する)。
+
+### 段階 2: 自動テスト
+
+spec は、利用者が了承した YAML から作る(Case ごとに 1 つのテスト)。
+
+1. E2E テストを `tests/e2e/` に置く場合は、`specs/FUT-<画面ID>-00n.spec.ts`、`pages/`、`support/` を、既存の画面のものに倣って作る。
+2. 型検査と lint を通す(例: `tests/e2e` で `npm run typecheck` と `npm run lint`)。
+3. コントロールは、`data-control-name`(コントロール名)を優先して特定し、使えない場合に `AccessibleLabel` を使う(dev_standard §8.4)。
+
+### 段階 3: 実施
+
+1. 開始条件を確認する(アプリが公開済みであること、環境、アカウント、Power Automate の停止、事前データ)。公開日時とコミット ID を記録する。
+2. 先にスモーク(代表ケース)を実行し、通ったら全件を実行する。
+3. ケースごとに、証跡(スクリーンショット、トレース、必要な REST の値)を保存してから、データを削除する。証跡・HTML レポート・コンソール出力の保存場所の規則は、別途決める(現状の出力先は変更しない)。
+4. 結果を `docs/specs/tests/<画面ID>/<画面ID>_test-results.md` に、ひな形 `.github/prompts/templates/test-results.template.md` の章立てで記録する(ひな形を読んでから作る)。
+   * Fail は、証跡、実際の結果、期待との差、区分、原因(確定か仮説か)を書く。区分は testing-standard §14 の 8 区分(仕様不一致 / 実装不具合 / テストコード不具合 / テストデータ不備 / 環境不備 / 権限不備 / 一時的な通信・サービス障害 / 判定不能)から 1 つ選ぶ。判定できないものは「判定不能」とし、推測を事実として書かない。
+   * 初回の Fail は、再実行で通っても消さない。同じ版で成否が揺れたものは「不安定なテスト」の章に、testing-standard §11 の項目で書く。
+   * テスト側(spec、YAML、計画書、データ)を直した場合は、理由と根拠を「テスト側で直したもの」の章に書く(testing-standard §9.3)。
+   * 結果ファイルの状態は、作成時は `draft`。利用者が結果と終了条件の判定を承認したら `approved` にする。
+   * 結果を書いた後、スキル `doc-consistency` で、Case ID・範囲(R1)・状態の語の食い違いを確かめる。
+5. 失敗はその場で直さず、報告する。修正は別作業とし、修正後はそのケースと、同じ判定式を使うケースを再実行する。
+6. テストが追加した行・ファイルが残っていないことを確認する(後処理)。
+
+### 完了条件
+
+- 計画書の終了条件を満たしている(未解決の失敗は、区分と対応方針が承認されている)。
+- 結果ファイルに、実行日時、コミット ID、公開バージョン、Pass/Fail の内訳が記録されている。
+- 計画書の変更履歴と確認事項が、実施結果に合わせて更新されている。
+- 終了条件を満たし、結果ファイルを書いたら、計画書とテストデータ定義の状態を `active` にする(ひな形 `test-plan.template.md` の状態の定義)。
