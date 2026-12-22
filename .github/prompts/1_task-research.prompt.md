@@ -1,28 +1,58 @@
-# Research Task
+# 調査タスク
 
-Research the requested task before implementation.
+> 対象がテスト(テスト計画・テストデータ・テスト実施)の場合は、以下に加えて末尾の「テスト工程の場合(追加)」を適用する。
 
-1. Understand the requested change.
-2. Inspect relevant project documents under `docs/`.
-3. Identify which development standards under `standards/` are relevant.
-4. Read only those relevant standards.
-5. If the task concerns the current implementation of an existing Power Apps Canvas App:
+実装の前に、依頼されたタスクを調査してください。
 
-   * Use the Canvas Authoring MCP server to synchronize the current Power Apps Studio coauthoring session to `src/` before inspecting the implementation.
-   * Updating `src/` through synchronization is allowed during Research and is not considered an implementation change.
-   * If synchronization cannot be completed, explicitly report that the current implementation could not be verified. Do not rely on potentially stale files under `src/` as the current state.
-6. Inspect the synchronized existing implementation.
-7. Identify:
+1. 依頼された変更内容を理解する。
+2. `docs/` 配下の関連するプロジェクトドキュメントを確認する。
+3. `standards/` 配下のどの開発標準が関連するかを特定する。
+4. 関連する標準のみを読む。
+5. 既存の Power Apps キャンバスアプリの現在の実装に関するタスクの場合:
 
-   * current implementation behavior
-   * differences between the current implementation and the requested change
-   * affected components
-   * applicable development standards
-   * constraints
-   * risks
-   * unknowns
-   * conflicts between project requirements and development standards
+   * 実装を確認する前に、Canvas Authoring MCP サーバーを使用して、現在の Power Apps Studio の共同編集セッションを `src\app` に同期する(作業ディレクトリは `src/` ではなく `src\app`)。
+   * 同期による `src/app/` の更新は調査中でも許可されており、実装変更とはみなさない。
+   * `sync_canvas` が「No files returned」を返す、または HTTP 401 になった場合は、`connect` を `app_id` と `environment_id` を指定して呼び直し、再度同期する(詳細は `.github/copilot-instructions.md` の「接続エラーの回避」)。
+   * 同期を完了できない場合は、現在の実装を検証できなかったことを明示的に報告する。古い可能性のある `src/app/` 配下のファイルを現在の状態として扱わないこと。
+6. 同期済みの既存実装を確認する。
+7. 以下を特定する:
 
-Do not make implementation changes during the Research phase.
+   * 現在の実装の挙動
+   * 現在の実装と依頼された変更との差分
+   * 影響を受けるコンポーネント
+   * 適用される開発標準
+   * 制約
+   * リスク
+   * 不明点
+   * プロジェクト要件と開発標準の間の矛盾
 
-Produce concise findings that can be used by the planning phase.
+調査フェーズでは実装変更を行わないこと。
+
+計画フェーズで使用できる簡潔な調査結果を作成すること。
+
+---
+
+## テスト工程の場合(追加)
+
+依頼が、画面(画面 ID)のテストの作成・実施である場合に適用する。上の 1〜7 は、「実装」を「テスト対象の実装」と読み替えて実施する。
+
+### 追加で確認するもの
+
+1. `standards/docs/` のテスト標準のうち、関連するもの(`testing-standard.md`、`test-case-schema.md`、`test-traceability-standard.md`)だけを読む。
+2. 対象画面の設計ドキュメント(調査書、実装計画、step、ADR)と、データソースの列定義(例: SharePoint リストなら `docs/specs/sharepoint-lists/`)を確認する。これらが、期待結果の根拠になる。
+3. 過去の画面のテスト(`docs/specs/tests/<画面ID>/` の計画書、テストデータ、結果)を確認し、使える構成・技法・確認事項・失敗事例を拾う。
+4. 既存のテストコード(E2E テストを導入している場合は `tests/e2e/` の `specs`、`pages`、`support`)で、再利用できるものを確認する。
+
+### 追加で特定するもの
+
+- 判定式(複数条件の組み合わせ。MC/DC の対象)と、その実装箇所
+- テストで観測できるコントロール(コントロール名と `AccessibleLabel`)と、観測できない状態
+- 使うデータソースと列(型、必須、既定値)、テストで作るデータ、後処理の方法
+- 実施できない状態(0 件、失敗の再現、権限、他者のデータなど)と、その扱い
+- 環境の制約(ログインアカウント、Power Automate の停止、アプリの公開の要否)
+- 期待結果の根拠が資料にない動作(確認事項にする。推測で期待結果を決めない)
+
+### 成果物
+
+- テスト観点の調査メモ(上の内容を、計画フェーズで使える簡潔さでまとめたもの)。画面要件書は必須としない。
+- アプリ、テストコード、テスト資料は変更しない。

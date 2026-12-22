@@ -1,92 +1,104 @@
-# Project Development Instructions
+# プロジェクト開発指示
 
-## Shared Development Standards
+## 共通の開発標準
 
-This project uses shared development standards located in the `standards/` directory.
+このプロジェクトは、`standards/` ディレクトリにある共通の開発標準を使用する。
 
-`standards/` is a Git submodule referencing the shared development standards repository.
+`standards/` は、共通の開発標準リポジトリを参照する Git サブモジュールである。
 
-Use `standards/README.md` as the entry point for shared development standards.
+共通の開発標準の入口として `standards/README.md` を使用する。
 
-Do not load all development-standard documents by default.
+開発標準のドキュメントを、既定ですべて読み込まないこと。
 
-Do not scan or load all files under `standards/`.
+`standards/` 配下のすべてのファイルを走査・読み込みしないこと。
 
-First inspect the standard index, then load only the documents relevant to the current task.
+まず標準の索引を確認し、現在のタスクに関連するドキュメントだけを読み込むこと。
 
-For each task:
+各タスクでは、次の手順に従う。
 
-1. Identify the type and scope of the task.
-2. Inspect the project-specific information under `docs/`.
-3. Identify only the development-standard documents under `standards/` that are relevant to the task.
-4. Read and apply those relevant standards before planning or implementing changes.
-5. Do not silently ignore or override a development standard.
+1. タスクの種類と範囲を特定する。
+2. `docs/` 配下のプロジェクト固有の情報を確認する。
+3. `standards/` 配下の開発標準のうち、関連するドキュメントだけを特定する。
+4. 計画または実装の前に、関連する標準を読み、適用する。
+5. 開発標準を、黙って無視したり上書きしたりしない。
 
-Do not assume requirements, architecture, or implementation decisions from other projects apply to this repository.
+他のプロジェクトの要件、アーキテクチャ、実装の判断が、このリポジトリにも当てはまると仮定しないこと。
 
-## Priority
+## 優先順位
 
-Use the following priority when making implementation decisions:
+実装の判断では、次の優先順位を使用する。
 
-1. Explicit project requirements and architectural decisions under `docs/`
-2. Shared development standards under `standards/`
-3. Existing implementation patterns in this project
-4. General Power Platform best practices
+1. `docs/` 配下の、プロジェクトの明示的な要件とアーキテクチャ上の決定
+2. `standards/` 配下の共通の開発標準
+3. このプロジェクトの既存の実装パターン
+4. Power Platform の一般的なベストプラクティス
 
-If project requirements conflict with the shared development standards, explicitly identify the conflict before implementation.
+プロジェクトの要件が共通の開発標準と矛盾する場合は、実装の前に、その矛盾を明示すること。
 
-## Shared Standards Repository
+## 共通標準リポジトリ
 
-Files under `standards/` are shared development standards.
+`standards/` 配下のファイルは、共通の開発標準である。
 
-Do not modify files under `standards/` as part of normal project implementation.
+通常のプロジェクト実装の一環として、`standards/` 配下のファイルを変更しないこと。
 
-If project work reveals that a shared standard is incorrect, ambiguous, incomplete, or impractical, report it as a development-standard improvement candidate.
+プロジェクトの作業で、共通の標準が誤っている、曖昧である、不足している、または実用的でないことが分かった場合は、開発標準の改善候補として報告すること。
 
-## Development Workflow
+## 開発ワークフロー
 
-For non-trivial development tasks, use the following workflow in order:
+重要な開発タスクでは、次のワークフローを順に使用する。テスト(テスト計画・テストデータ・テスト実施)も、同じワークフローで進める。
 
-1. Research
-2. Plan
-3. Implement and Validate
+1. 調査(Research)
+2. 計画(Plan)
+3. 実装と検証(Implement and Validate)
 
-Use the corresponding reusable prompt files under `.github/prompts/` for each phase unless the user explicitly requests a different workflow.
+利用者が別のワークフローを明示的に求めない限り、各フェーズに対応する `.github/prompts/` 配下の再利用可能なプロンプトファイルを使用する。テストの場合は、各プロンプト末尾の「テスト工程の場合(追加)」を適用する。成果物は `docs/specs/tests/<画面ID>/` に置き、各フェーズの成果物は `review` エージェント(`.github/agents/review.agent.md`)でレビューできる。
 
-For non-trivial development tasks, do not begin implementation before completing the Research and Plan phases.
+重要な開発タスクでは、調査と計画のフェーズを完了する前に、実装を開始しないこと。
 
-## Power Apps Canvas Apps Source of Truth
+## Power Apps キャンバスアプリの正本
 
-Power Platform is the authoritative source for the current Canvas App definition.
+現在のキャンバスアプリの定義の正本は、Power Platform である。
 
-The `src/` directory contains the local `.pa.yaml` representation used for AI-assisted development, analysis, source control, and review.
+`src/app/` ディレクトリ(Windows では `src\app`)には、AI を使った開発・分析、ソース管理、レビューのためのローカルの `.pa.yaml` 表現を置く。`sync_canvas` と `compile_canvas` の作業ディレクトリは、`src/` ではなく **`src\app`(リポジトリルートからの絶対パスで指定する)** とする。`src/` を指定すると、同期に失敗する。
 
-Do not assume that files under `src/` represent the current Power Platform state unless synchronization has been successfully completed.
+同期が正常に完了していない限り、`src/app/` 配下のファイルが現在の Power Platform の状態を表していると仮定しないこと。
 
-### Research
+### 接続エラーの回避
 
-Before researching the current implementation of an existing Canvas App, use the Canvas Authoring MCP server to synchronize the current Power Apps Studio coauthoring session to `src/`.
+- 同期は、Studio で対象アプリを開いた共同編集セッションに、Canvas Authoring MCP が接続している間だけ成功する。
+- `sync_canvas` が「No files returned」を返す、またはセッションの有効期限切れ・HTTP 401 になったときは、未接続である。次の手順で再接続してから、再度同期する。
+  1. `connect` を、対象アプリの `app_id` と `environment_id` を指定して呼ぶ(値はアプリの編集 URL の `app-id` と環境の ID から取る)。
+  2. 認証が求められた場合は、Power Apps にサインインしているアカウントで認証する(`list_accounts` で確認できる)。
+  3. `sync_canvas` を、作業ディレクトリ `src\app` を指定して呼ぶ。
+- 作業ディレクトリを `src/` にしない(上記)。ファイルが 0 件で返る原因になる。
+- Studio が閉じている、または別のアプリを開いている場合は、先にユーザーに、対象アプリを Studio で開くよう依頼する。
+- 再接続したあとは、未検証の変更をすべて失われたものとして扱い、同期し直してから作業を再開する。
+- 再接続を試しても同期できない場合は、同期を完了できなかったことを報告し、古い可能性のあるローカルファイルに依存しない。
 
-Research the synchronized source under `src/` together with project requirements under `docs/` and the applicable development standards under `standards/`.
+### 調査
 
-During the Research phase, use Canvas Authoring MCP only as necessary to obtain or inspect the current implementation state.
+既存のキャンバスアプリの現在の実装を調査する前に、Canvas Authoring MCP サーバーを使用して、現在の Power Apps Studio の共同編集セッションを `src\app` に同期すること。
 
-Do not modify the Canvas App during the Research phase.
+同期した `src/app/` 配下のソースを、`docs/` 配下のプロジェクト要件、`standards/` 配下の適用される開発標準とあわせて調査すること。
 
-If synchronization cannot be completed, explicitly report that the current implementation state could not be verified. Do not silently rely on potentially stale files under `src/`.
+調査フェーズでは、現在の実装の状態を取得・確認するために必要な範囲でのみ、Canvas Authoring MCP を使用すること。
 
-### Implementation
+調査フェーズでは、キャンバスアプリを変更しないこと。
 
-Before implementing changes to an existing Canvas App, synchronize the current Power Apps Studio coauthoring session to `src/` again to ensure that implementation is based on the latest Power Platform state.
+同期を完了できない場合は、現在の実装の状態を検証できなかったことを明示的に報告すること。古い可能性のある `src/app/` 配下のファイルに、黙って依存しないこと。
 
-When implementing changes to a Canvas App, use the available Canvas Apps authoring skill and Canvas Authoring MCP tools rather than treating the `.pa.yaml` files as ordinary source files.
+### 実装
 
-Use `src/` as the project-standard working directory for Canvas App source files.
+既存のキャンバスアプリを変更する前に、最新の Power Platform の状態に基づいて実装するため、現在の Power Apps Studio の共同編集セッションを `src\app` に再度同期すること。
 
-If synchronization or the required Canvas authoring tools are unavailable, explicitly report the limitation before making implementation changes.
+キャンバスアプリを変更するときは、`.pa.yaml` ファイルを通常のソースファイルとして扱わず、利用可能なキャンバスアプリのオーサリングスキルと Canvas Authoring MCP ツールを使用すること。
 
-After implementation, validate the resulting Canvas App and confirm that the local source representation is synchronized with the resulting Power Platform state.
+キャンバスアプリのソースファイルの作業ディレクトリには、プロジェクト標準として `src\app` を使用すること(`src/` ではない)。
 
-## External References
+同期または必要なキャンバスのオーサリングツールが利用できない場合は、実装の変更を行う前に、その制限を明示的に報告すること。
 
-When Power Platform behavior or supported functionality must be verified, prefer Microsoft official documentation.
+実装後は、結果のキャンバスアプリを検証し、ローカルのソース表現が結果の Power Platform の状態と同期していることを確認すること。
+
+## 外部資料
+
+Power Platform の動作や、サポートされる機能を確認する必要がある場合は、Microsoft の公式ドキュメントを優先すること。
